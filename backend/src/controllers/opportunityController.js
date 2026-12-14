@@ -9,7 +9,7 @@
 import { query } from '../config/db.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
-import { balanceBySource } from '../utils/sourceDiversity.js';
+import { balancedFeedCte, balancedFeedOrder } from '../utils/balancedFeed.js';
 
 /**
  * The SELECT used by every listing endpoint.
@@ -218,7 +218,8 @@ export const listOpportunities = asyncHandler(async (req, res) => {
       "PARTITION BY CASE WHEN o.is_external THEN o.source ELSE '__manual__' END " +
       'ORDER BY o.deadline ASC), o.deadline ASC',
   };
-  const orderBy = sortOptions[sort] || sortOptions.relevant;
+  const balanced = !['newest', 'deadline', 'popular'].includes(sort);
+  const orderBy = balanced ? balancedFeedOrder : sortOptions[sort];
 
   const pageNumber = Math.max(1, Number(page) || 1);
   const pageSize = Math.min(60, Math.max(1, Number(limit) || 12));
@@ -237,8 +238,9 @@ export const listOpportunities = asyncHandler(async (req, res) => {
   // Main query: $1 is the viewer, so the filters start at $2.
   const selectParams = [viewerId, ...filterParams, pageSize, offset];
   const { rows } = await query(
-    `${BASE_SELECT}
-     ${numberPlaceholders(rawWhere, 2)}
+    `${balanced ? balancedFeedCte(numberPlaceholders(rawWhere, 2)) : ''}
+     ${BASE_SELECT}
+     ${balanced ? 'JOIN feed_rounds feed ON feed.id=o.id' : numberPlaceholders(rawWhere, 2)}
      ORDER BY ${orderBy}
      LIMIT $${selectParams.length - 1} OFFSET $${selectParams.length}`,
     selectParams
@@ -286,16 +288,13 @@ export const getOpportunity = asyncHandler(async (req, res) => {
 export const getFeatured = asyncHandler(async (req, res) => {
   const viewerId = req.user?.id ?? null;
   const { rows } = await query(
-    `${BASE_SELECT}
-      WHERE sof_is_open(o)
-      ORDER BY ROW_NUMBER() OVER (
-        PARTITION BY CASE WHEN o.is_external THEN o.source ELSE '__manual__' END
-        ORDER BY o.saves_count DESC, o.deadline ASC
-      ), o.saves_count DESC, o.deadline ASC
-      LIMIT 60`,
+    `${balancedFeedCte('WHERE sof_is_open(o)')}
+      ${BASE_SELECT} JOIN feed_rounds feed ON feed.id=o.id
+      ORDER BY ${balancedFeedOrder}
+      LIMIT 6`,
     [viewerId]
   );
-  res.json({ success: true, data: balanceBySource(rows.map(mapOpportunity), 6) });
+  res.json({ success: true, data: rows.map(mapOpportunity) });
 });
 
 /**

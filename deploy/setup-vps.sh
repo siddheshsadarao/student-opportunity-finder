@@ -261,7 +261,8 @@ for migration in \
     migration_007_student_phone.sql \
     migration_008_remove_demo_opportunities.sql \
     migration_009_listing_freshness.sql \
-    migration_010_student_state.sql
+    migration_010_student_state.sql \
+    migration_011_hackalendar.sql
 do
     sudo -u "$APP_USER" env PGPASSWORD="$DB_PASSWORD" \
         psql -h localhost -U "$DB_USER" -d "$DB_NAME" -q \

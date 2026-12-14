@@ -42,7 +42,7 @@ class Settings:
     # calling and lets them contact us instead of silently blocking us.
     USER_AGENT: str = os.getenv(
         "INGEST_USER_AGENT",
-        "StudentOpportunityFinder/1.0 (college project; contact: student@example.edu)",
+        "StudentOpportunityFinder/1.0 (contact: studentopportunityfinder@gmail.com)",
     )
     REQUEST_TIMEOUT: int = int(os.getenv("INGEST_TIMEOUT", "20"))
 
@@ -84,6 +84,7 @@ settings = Settings()
 # Balancing here rather than by discarding rows keeps every listing we fetch.
 # ---------------------------------------------------------------------------
 SOURCE_PAGE_LIMITS: dict[str, int] = {
+    "hackalendar": 3,
     "unstop": 4,        # ~20 per page x 5 types = plenty on its own
     "devpost": 6,       # 9 per page; only ~49 are open worldwide, so 6 covers it
     "devfolio": 10,     # 20 per page, but few are open at once
@@ -134,6 +135,15 @@ GREENHOUSE_COMPANIES: list[dict] = [
     {"token": "sentinellabs", "name": "SentinelOne"},
     {"token": "gusto", "name": "Gusto"},
     {"token": "scaleai", "name": "Scale AI"},
+    {"token": "datadog", "name": "Datadog"},
+    {"token": "asana", "name": "Asana"},
+    {"token": "dropbox", "name": "Dropbox"},
+    {"token": "brex", "name": "Brex"},
+    {"token": "verkada", "name": "Verkada"},
+    {"token": "andurilindustries", "name": "Anduril"},
+    {"token": "purestorage", "name": "Pure Storage"},
+    {"token": "c3iot", "name": "C3 AI"},
+    {"token": "flexport", "name": "Flexport"},
 ]
 
 
@@ -147,6 +157,8 @@ ASHBY_COMPANIES: list[dict] = [
     {"board": "ramp", "name": "Ramp"},
     {"board": "notion", "name": "Notion"},
     {"board": "linear", "name": "Linear"},
+    {"board": "perplexity", "name": "Perplexity"},
+    {"board": "snowflake", "name": "Snowflake"},
 ]
 
 # Lever's documented public Postings API. These boards currently carry a

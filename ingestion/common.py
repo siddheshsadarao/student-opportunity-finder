@@ -22,6 +22,8 @@ from dataclasses import dataclass, field, asdict
 from datetime import date, datetime, timedelta, timezone
 
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from .config import settings
 
@@ -78,6 +80,12 @@ class PoliteSession:
 
     def __init__(self, rate_limit: float | None = None):
         self.session = requests.Session()
+        # Only retry safe reads on transient transport/server errors, never refusals.
+        retries = Retry(total=1, connect=1, read=1, status=1, backoff_factor=0.8,
+                        status_forcelist=(502, 503, 504), allowed_methods=frozenset({'GET'}),
+                        respect_retry_after_header=False)
+        self.session.mount('https://', HTTPAdapter(max_retries=retries))
+        self.session.mount('http://', HTTPAdapter(max_retries=retries))
         self.session.headers.update(
             {
                 "User-Agent": settings.USER_AGENT,

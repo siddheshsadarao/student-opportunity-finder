@@ -48,10 +48,12 @@ from .adapters import (
     jobs,
     atcoder,
     unstop,
+    hackalendar,
 )
 
 # Adding a new source later means writing one adapter and adding one line here.
 ADAPTERS = {
+    hackalendar.SOURCE_KEY: hackalendar.fetch,
     devpost.SOURCE_KEY: devpost.fetch,
     unstop.SOURCE_KEY: unstop.fetch,
     devfolio.SOURCE_KEY: devfolio.fetch,

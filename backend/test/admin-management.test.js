@@ -24,6 +24,7 @@ before(async () => {
   const { default: routes } = await import('../src/routes/adminRoutes.js');
   const { default: profileRoutes } = await import('../src/routes/profileRoutes.js');
   const { default: authRoutes } = await import('../src/routes/authRoutes.js');
+  const { default: opportunityRoutes } = await import('../src/routes/opportunityRoutes.js');
   const { default: config } = await import('../src/config/env.js');
   config.email.resendApiKey = '';
   const { signToken } = await import('../src/utils/jwt.js');
@@ -37,6 +38,7 @@ before(async () => {
   const app = express(); app.use(express.json()); app.use('/admin', routes);
   app.use('/profile', profileRoutes);
   app.use('/auth', authRoutes);
+  app.use('/opportunities', opportunityRoutes);
   app.use((error, _req, res, _next) => res.status(error.statusCode || 500).json({ message: error.message }));
   server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   base = `http://127.0.0.1:${server.address().port}`;
@@ -56,6 +58,20 @@ test('admin includes pending students, resume metadata and filters', async () =>
   assert.equal(data.students[0].email_verified, false);
   assert.equal(data.students[0].has_resume, true);
   assert.equal(data.students[0].resume_storage_name, undefined);
+});
+
+test('public feeds support balanced pagination, category filters and explicit sorts', async () => {
+  const category = (await database.query("INSERT INTO categories(name,slug,icon,color) VALUES('Hackathons','hackathon','Code','blue') ON CONFLICT(slug) DO UPDATE SET name=EXCLUDED.name RETURNING id")).rows[0];
+  await database.query(`INSERT INTO opportunities(title,organization,description,category_id,application_url,source,is_active,is_demo,is_external,review_status,deadline,ingested_at)
+    SELECT 'Hackathon '||i,'Host '||i,'Published event details and organiser registration instructions.',$1,'https://example.org/event/'||i,'devpost',TRUE,FALSE,TRUE,'approved',CURRENT_DATE+14,NOW()
+    FROM generate_series(1,16) i`,[category.id]);
+  for (const path of ['/opportunities?limit=12','/opportunities?category=hackathon&page=2&limit=12','/opportunities?sort=newest','/opportunities?sort=deadline','/opportunities/featured']) {
+    const response = await call(path,null);
+    assert.equal(response.status,200,path);
+    const data = (await response.json()).data;
+    assert.ok(Array.isArray(data.opportunities || data));
+  }
+  await database.query("DELETE FROM opportunities WHERE application_url LIKE 'https://example.org/event/%'");
 });
 
 test('registration saves optional mobile and state without mobile OTP', async () => {

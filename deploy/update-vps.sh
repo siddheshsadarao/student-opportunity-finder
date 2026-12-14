@@ -61,6 +61,8 @@ sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$DB_NAME" \
   -f "$APP_DIR/database/migration_009_listing_freshness.sql"
 sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$DB_NAME" \
   -f "$APP_DIR/database/migration_010_student_state.sql"
+sudo -u postgres psql -v ON_ERROR_STOP=1 -d "$DB_NAME" \
+  -f "$APP_DIR/database/migration_011_hackalendar.sql"
 ok "database migration applied"
 
 say "Scheduling hourly listing refresh"

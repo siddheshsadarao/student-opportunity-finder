@@ -25,6 +25,8 @@ export const pool = new Pool({
   password: config.db.password,
   max: 10, // maximum number of clients in the pool
   idleTimeoutMillis: 30000,
+  connectionTimeoutMillis: 5000,
+  statement_timeout: 10000,
 });
 
 // pg returns DATE columns as JS Date objects in the server's timezone, which
